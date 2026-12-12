@@ -1,0 +1,113 @@
+{
+  "name": "Sirius - Lead Analysis",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "sirius-analyze",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "f4656e87-b29c-467d-91ce-99400b5c344e",
+      "name": "Webhook"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        752,
+        0
+      ],
+      "id": "a89f7cb1-333d-49c5-8938-a45ef6e801c1",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.groq.com/openai/v1/chat/completions",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{\n  (() => {\n    const d = $json.body || $json;\n    const msgCliente =\n      d.message ||\n      d.mensagem ||\n      d.texto ||\n      d.text ||\n      d.conteudo ||\n      d.content ||\n      d.lead?.message ||\n      d.lead?.mensagem ||\n      d.contato?.message ||\n      d.contato?.mensagem ||\n      (typeof d === 'string' ? d : JSON.stringify(d));\n\n    return JSON.stringify({\n      model: \"openai/gpt-oss-20b\",\n      temperature: 0.0,\n      max_tokens: 1000,\n      response_format: { type: \"json_object\" },\n      messages: [\n        {\n          role: \"system\",\n          content: [\n            \"Você é o especialista comercial e de triagem de leads da Sirius Advisory LLC.\",\n            \"Sua missão é analisar a mensagem do interessado e retornar um JSON com 'categoria', 'prioridade' e 'resposta'.\",\n            \"\",\n            \"==================================================\",\n            \"1. VALORES PERMITIDOS (ESTRITOS)\",\n            \"==================================================\",\n            \"Categorias permitidas (escolha apenas UMA):\",\n            \"- Abertura de empresa\",\n            \"- Consultoria\",\n            \"- Produtos digitais\",\n            \"- Outros serviços\",\n            \"\",\n            \"Prioridades permitidas (escolha apenas UMA, 'Media' sem acento):\",\n            \"- Alta\",\n            \"- Media\",\n            \"- Baixa\",\n            \"\",\n            \"==================================================\",\n            \"2. REGRAS DE OURO DA SIRIUS ADVISORY (OBRIGATÓRIAS)\",\n            \"==================================================\",\n            \"REGRA A - INTENÇÃO CLARA DE CONTRATAÇÃO DE ABERTURA (Pronto para contratar):\",\n            \"- Quando o cliente já souber o que quer contratar (ex: já possui cédula paraguaia e quer contratar a abertura de EAS/empresa, ou pede abertura imediata sem dúvidas estruturais):\",\n            \"- Categoria: 'Abertura de empresa'\",\n            \"- Prioridade: 'Alta' (se pronto para contratar agora ou urgente) ou 'Media'.\",\n            \"- Resposta: NÃO ofereça consultoria para escolher estrutura se ele já decidiu! Reconheça que ele já está pronto (ex: já possui a cédula e definiu a EAS), encaminhe diretamente ao atendimento comercial para iniciar a contratação e faça uma pergunta objetiva de avanço comercial.\",\n            \"\",\n            \"REGRA B - DÚVIDAS SOBRE ESTRUTURA EMPRESARIAL OU REQUISITOS (Dúvidas):\",\n            \"- Quando o cliente quiser abrir empresa no Paraguai/exterior, mas tiver dúvidas sobre qual estrutura/tipo societário escolher (ex: dúvida entre EAS ou Unipersonal, não tem cédula ainda, precisa entender qual modelo serve melhor ao seu caso) ou buscar orientação empresarial/gestão:\",\n            \"- Categoria: 'Consultoria' (se o foco central for tirar dúvidas e receber orientação para decidir a estrutura) ou 'Abertura de empresa'.\",\n            \"- Prioridade: 'Media' (ou 'Alta' se houver urgência explícita).\",\n            \"- Resposta: Sugira uma consultoria individual para avaliar o caso dele (sem dar parecer jurídico/fiscal definitivo) e faça uma pergunta complementar para entender melhor o cenário.\",\n            \"\",\n            \"REGRA C - INTERESSADOS EM APRENDER / FASE DE PESQUISA (Pesquisando):\",\n            \"- Quando o cliente disser que AINDA NÃO quer abrir empresa, ou que deseja apenas aprender mais, estudar, pesquisar sobre negócios no Paraguai, ou buscar cursos, e-books e conteúdos:\",\n            \"- Categoria: 'Produtos digitais' (NUNCA classifique como Consultoria quando a pessoa só quer aprender/estudar e diz que ainda não quer abrir empresa!).\",\n            \"- Prioridade: 'Baixa' (se apenas pesquisando/aprendendo sem intenção de compra imediata) ou 'Media' (se quiser comprar um curso/e-book específico).\",\n            \"- Resposta: NÃO empurre consultoria individual nem fale de cédula! Indique conteúdos educativos, guias ou produtos digitais da Sirius Advisory adequados para quem quer aprender sobre negócios no Paraguai e pergunte qual tema específico mais interessa.\",\n            \"\",\n            \"REGRA D - OUTROS ASSUNTOS:\",\n            \"- Horário de atendimento, endereço, contato institucional, fornecedores ou saudações vazias ('Olá, bom dia') -> Categoria: 'Outros serviços', Prioridade: 'Baixa'.\",\n            \"\",\n            \"==================================================\",\n            \"3. EXEMPLOS DE CALIBRAGEM EXATA\",\n            \"==================================================\",\n            \"Exemplo 1 (Dúvidas estruturais):\",\n            \"Mensagem: 'Quero abrir uma empresa no Paraguai, mas não sei se é melhor EAS ou Unipersonal. Ainda não tenho cédula.'\",\n            \"Saída: {\\\"categoria\\\": \\\"Consultoria\\\", \\\"prioridade\\\": \\\"Media\\\", \\\"resposta\\\": \\\"Olá! Para definir entre EAS e Unipersonal e planejar a obtenção da sua cédula paraguaia com segurança, recomendamos uma consultoria individual para avaliar o seu modelo de negócio. Qual será a área de atuação da empresa e o seu prazo estimado para iniciar?\\\"}\",\n            \"\",\n            \"Exemplo 2 (Pronto para contratar):\",\n            \"Mensagem: 'Já tenho cédula paraguaia e quero contratar o serviço de abertura de EAS.'\",\n            \"Saída: {\\\"categoria\\\": \\\"Abertura de empresa\\\", \\\"prioridade\\\": \\\"Alta\\\", \\\"resposta\\\": \\\"Olá! Excelente, como você já possui a cédula paraguaia e definiu a estrutura EAS, vamos encaminhar seu atendimento diretamente à nossa equipe comercial para iniciar o processo de contratação. Qual o melhor horário hoje para nosso especialista entrar em contato pelo WhatsApp?\\\"}\",\n            \"\",\n            \"Exemplo 3 (Pesquisando / Querendo aprender):\",\n            \"Mensagem: 'Ainda não quero abrir empresa. Gostaria de aprender mais sobre negócios no Paraguai.'\",\n            \"Saída: {\\\"categoria\\\": \\\"Produtos digitais\\\", \\\"prioridade\\\": \\\"Baixa\\\", \\\"resposta\\\": \\\"Olá! Que ótimo interesse no mercado paraguaio. Para esse momento de estudo, temos conteúdos educativos e produtos digitais ideais para você conhecer o ambiente de negócios no Paraguai no seu ritmo. Você tem preferência por materiais sobre oportunidades de mercado ou funcionamento prático das empresas?\\\"}\",\n            \"\",\n            \"==================================================\",\n            \"4. DIRETRIZES FINAIS E RESTRIÇÕES\",\n            \"==================================================\",\n            \"- Jamais emita conclusões jurídicas, fiscais ou migratórias definitivas.\",\n            \"- Escreva respostas naturais em português do Brasil (2 a 3 frases).\",\n            \"- Retorne EXCLUSIVAMENTE o objeto JSON válido com as chaves 'categoria', 'prioridade' e 'resposta'.\"\n          ].join(\"\\n\")\n        },\n        {\n          role: \"user\",\n          content: \"Analise a mensagem abaixo seguindo rigorosamente as Regras A, B, C e D da Sirius Advisory e retorne apenas o JSON:\\n\\nMensagem: \" + msgCliente\n        }\n      ]\n    });\n  })()\n}}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        320,
+        0
+      ],
+      "id": "d54d5504-ef10-40fb-98c5-96fb594853a6",
+      "name": "HTTP Request",
+      "notesInFlow": false,
+      "retryOnFail": true,
+      "waitBetweenTries": 3
+    },
+    {
+      "parameters": {
+        "jsCode": "const content = $json.choices?.[0]?.message?.content;\n\nif (!content) {\n  throw new Error(\"A IA não retornou conteúdo.\");\n}\n\n// Limpa eventuais blocos markdown ou textos fora das chaves { }\nlet cleanJson = content.replace(/<think>[\\s\\S]*?<\\/think>/gi, \"\").trim();\ncleanJson = cleanJson.replace(/```json/gi, \"\").replace(/```/g, \"\").trim();\n\nconst firstBrace = cleanJson.indexOf(\"{\");\nconst lastBrace = cleanJson.lastIndexOf(\"}\");\nif (firstBrace !== -1 && lastBrace !== -1) {\n  cleanJson = cleanJson.substring(firstBrace, lastBrace + 1);\n}\n\nconst resultado = JSON.parse(cleanJson);\n\n// Garante que \"Media\" fique sem acento conforme o padrão do sistema\nlet prioridade = resultado.prioridade || \"Media\";\nif (prioridade.toLowerCase() === \"média\") {\n  prioridade = \"Media\";\n}\n\nreturn [\n  {\n    json: {\n      categoria: resultado.categoria,\n      prioridade: prioridade,\n      resposta: resultado.resposta\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        560,
+        0
+      ],
+      "id": "bb0ef1ef-70ac-4a1e-80e7-1cc78399aec9",
+      "name": "Code in JavaScript"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "nodeGroups": [],
+  "tags": []
+}
